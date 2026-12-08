@@ -1,0 +1,30 @@
+@import '@fontsource/fraunces/600.css';
+@import '@fontsource/public-sans/400.css';
+@import '@fontsource/public-sans/600.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-paper text-ink font-sans text-body; }
+    :focus-visible { @apply outline outline-2 outline-offset-2 outline-school-blue; }
+    ::selection { @apply bg-school-blue text-white; }
+    [x-cloak] { display: none !important; }
+}
+
+@layer components {
+    .wrap { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+    .eyebrow { @apply text-xs font-semibold uppercase tracking-[.16em] text-school-blue; }
+    .display { @apply font-display font-semibold leading-[1.05] tracking-[-.035em]; }
+    .btn-primary { @apply inline-flex min-h-11 items-center justify-center border border-school-blue bg-school-blue px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#151f78] focus-visible:outline; }
+    .btn-secondary { @apply inline-flex min-h-11 items-center justify-center border border-school-blue bg-transparent px-5 py-2.5 text-sm font-semibold text-school-blue transition-colors duration-150 hover:bg-school-blue hover:text-white; }
+    .field { @apply min-h-11 w-full border border-[#8D9098] bg-white px-3 py-2 text-base text-ink placeholder:text-[#777A82] focus:border-school-blue focus:ring-1 focus:ring-school-blue; }
+    .photo-slot { @apply flex aspect-[4/3] items-center justify-center border border-[#B9BCC2] bg-[#E6E7E8] p-5 text-center text-sm font-medium text-[#555963]; }
+    .section-rule { @apply border-t-2 border-ink; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

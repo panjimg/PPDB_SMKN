@@ -1,0 +1,16 @@
+{
+    "Email": "Email",
+    "Password": "Kata sandi",
+    "Confirm Password": "Ulangi kata sandi",
+    "Remember me": "Ingat saya",
+    "Forgot your password?": "Lupa kata sandi?",
+    "Already registered?": "Sudah punya akun?",
+    "Register": "Daftar",
+    "Log in": "Masuk",
+    "Log Out": "Keluar",
+    "Confirm": "Konfirmasi",
+    "Reset Password": "Atur ulang kata sandi",
+    "Verify Email Address": "Verifikasi alamat email",
+    "Please click the button below to verify your email address.": "Klik tombol di bawah untuk memverifikasi alamat email.",
+    "If you did not create an account, no further action is required.": "Jika kamu tidak membuat akun, abaikan email ini."
+}
