@@ -113,6 +113,7 @@
             <p class="eyebrow">Cek hasil seleksi</p>
             <h2 class="display mt-2 text-3xl">Pengumuman pendaftaran</h2>
             <p class="mt-3 text-sm text-school-muted">Masukkan nomor pendaftaran dan tanggal lahir. Hasil hanya tersedia setelah panitia menerbitkan pengumuman.</p>
+            @if(($settings['results_published'] ?? '0') !== '1')<p class="mt-3 border border-school-orange bg-amber-50 p-3 text-sm">Hasil seleksi belum dibuka atau dipublikasikan secara resmi.</p>@endif
         </div>
         <form action="{{ route('results.search') }}" method="POST" class="grid flex-1 gap-3 sm:grid-cols-2 sm:items-end">
             @csrf

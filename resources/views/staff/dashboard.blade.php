@@ -4,9 +4,18 @@
 <section class="wrap py-9" data-staff-charts>
     <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-5">
         <div><p class="eyebrow">Panel {{ auth()->user()->hasRole('admin') ? 'admin' : 'panitia' }}</p><h1 class="display mt-2 text-4xl">Ringkasan pendaftaran</h1></div>
-        <div class="flex gap-3"><a class="btn-secondary" href="{{ route('staff.registrations') }}">Daftar pendaftar</a><a class="btn-secondary" href="{{ route('staff.export') }}">Ekspor Excel</a>@if(auth()->user()->hasRole('admin'))<a class="btn-primary" href="{{ route('staff.settings') }}">Pengaturan</a>@endif</div>
+        <div class="flex gap-3"><a class="btn-secondary" href="{{ route('staff.registrations') }}">Daftar pendaftar</a><a class="btn-secondary" href="{{ route('staff.export') }}">Ekspor Excel</a><a class="btn-primary" href="{{ route('staff.settings') }}">Pengaturan</a></div>
     </div>
     @if(session('status'))<p class="mt-4 border border-green-800 bg-green-50 p-3 text-sm" role="status">{{ session('status') }}</p>@endif
+    <section class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t-2 border-school-blue bg-white p-5">
+        <div><h2 class="text-lg font-bold">Publikasi hasil seleksi</h2><p class="mt-1 text-sm text-school-muted">{{ $resultsPublished ? 'Hasil sudah diumumkan.' : 'Hasil belum diumumkan kepada siswa dan publik.' }}</p></div>
+        @if($resultsPublished)
+            <span class="inline-flex items-center border border-green-800 bg-green-50 px-3 py-2 text-sm font-bold text-green-900">Hasil Sudah Diumumkan</span>
+            <form action="{{ route('staff.results.publication.update') }}" method="POST" onsubmit="return confirm('Tarik dan sembunyikan hasil seleksi dari siswa dan publik?')">@csrf<input type="hidden" name="results_published" value="0"><button class="btn-secondary border-school-error text-school-error" type="submit">Tarik / Sembunyikan Pengumuman</button></form>
+        @else
+            <form action="{{ route('staff.results.publication.update') }}" method="POST" onsubmit="return confirm('Umumkan hasil seleksi sekarang? Siswa dan publik akan dapat melihat keputusan panitia.')">@csrf<input type="hidden" name="results_published" value="1"><button class="btn-primary bg-green-800 hover:bg-green-900" type="submit">Umumkan Hasil Seleksi Sekarang</button></form>
+        @endif
+    </section>
     <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div class="border-l-4 border-school-blue bg-white p-4"><p class="text-sm text-school-muted">Total pendaftar</p><p class="mt-1 text-3xl font-bold tabular-nums">{{ $total }}</p></div>
         @foreach(['submitted' => 'Menunggu verifikasi', 'revision' => 'Perlu perbaikan', 'verified' => 'Terverifikasi'] as $status => $label)
@@ -41,10 +50,10 @@
         </ul>
     </section>
     @if(auth()->user()->hasRole('admin'))
-        <form action="{{ route('staff.selection.run') }}" method="POST" class="mt-8 border-t-2 border-school-red pt-5" onsubmit="return confirm('Jalankan seleksi untuk semua pendaftar terverifikasi?')">
+        <form action="{{ route('staff.selection.run') }}" method="POST" class="mt-8 border-t-2 border-school-red pt-5" onsubmit="return confirm('Hitung rekomendasi skor dan peringkat?')">
             @csrf
-            <p class="text-sm text-school-muted">Seleksi mengurutkan skor berbobot dan mengalokasikan pilihan pertama sebelum pilihan kedua. Tindakan ini menetapkan status diterima/tidak diterima.</p>
-            <button type="submit" class="btn-primary mt-3">Jalankan seleksi</button>
+            <p class="text-sm text-school-muted">Perhitungan skor dan peringkat hanya menjadi rekomendasi. Keputusan diterima, tidak diterima, cadangan, atau menunggu seleksi ditetapkan manual pada detail pendaftar.</p>
+            <button type="submit" class="btn-secondary mt-3">Hitung rekomendasi</button>
         </form>
     @endif
 </section>

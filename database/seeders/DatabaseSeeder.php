@@ -55,6 +55,12 @@ class DatabaseSeeder extends Seeder
         ] as $key => $value) {
             Setting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
+        Setting::firstOrCreate(['key' => 'results_published'], ['value' => '0']);
+        Setting::firstOrCreate(['key' => 'results_published_at'], ['value' => null]);
+        Setting::firstOrCreate(['key' => 're_registration_start'], ['value' => null]);
+        Setting::firstOrCreate(['key' => 're_registration_end'], ['value' => null]);
+        Setting::firstOrCreate(['key' => 'school_start_date'], ['value' => null]);
+        Setting::firstOrCreate(['key' => 'school_start_notes'], ['value' => null]);
 
         foreach ([
             ['title' => 'Pendaftaran PPDB', 'kind' => 'registration'],

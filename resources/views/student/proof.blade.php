@@ -18,5 +18,9 @@ body{font-family:DejaVu Sans,sans-serif;color:#16181d;font-size:12px} .head{bord
 <div class="qr" role="img" aria-label="Kode QR untuk memeriksa hasil pendaftaran">{!! $qrCode !!}</div>
 <p class="note">Pindai kode QR untuk membuka halaman pemeriksaan hasil. Tanggal lahir tetap diperlukan.</p>
 <p class="note">Simpan bukti ini. Dokumen ini bukan surat penerimaan. Pantau status dan pengumuman resmi melalui portal PPDB.</p>
+@if($showSchoolStart)
+<p class="note"><strong>Daftar ulang terverifikasi.</strong><br>Jurusan: {{ $registration->assignedMajor?->name }}<br>Tanggal masuk sekolah / awal MPLS: {{ $schoolStartDate ? \Illuminate\Support\Carbon::parse($schoolStartDate)->translatedFormat('l, j F Y') : 'Akan diumumkan panitia' }}</p>
+@if($schoolStartNotes)<p class="note">{{ $schoolStartNotes }}</p>@endif
+@endif
 </body>
 </html>

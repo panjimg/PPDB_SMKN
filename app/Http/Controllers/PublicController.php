@@ -21,6 +21,13 @@ class PublicController extends Controller
         ]);
     }
 
+    public function resultSearch()
+    {
+        return view('public.result-search', [
+            'announcementPublished' => Setting::resultsPublished(),
+        ]);
+    }
+
     public function results(Request $request)
     {
         $validated = $request->validate([
@@ -28,8 +35,8 @@ class PublicController extends Controller
             'birth_date' => ['required', 'date'],
         ]);
 
-        if (! Announcement::where('is_published', true)->exists()) {
-            return back()->withErrors(['number' => 'Pengumuman hasil seleksi belum diterbitkan panitia.'])->withInput();
+        if (! Setting::resultsPublished()) {
+            return back()->with('announcement_unpublished', true)->withInput();
         }
 
         $registration = Registration::with(['user', 'studentProfile', 'assignedMajor'])
@@ -37,12 +44,19 @@ class PublicController extends Controller
             ->whereHas('studentProfile', fn ($query) => $query->whereDate('birth_date', $validated['birth_date']))
             ->first();
 
-        if (! $registration || ! in_array($registration->status, ['accepted', 'rejected', 'reenrolled'], true)) {
-            return back()->withErrors(['number' => 'Data belum tersedia. Periksa nomor pendaftaran dan tanggal lahir, atau pengumuman belum diterbitkan.'])->withInput();
+        if (! $registration || ! isset(Registration::SELECTION_STATUSES[$registration->selection_status])) {
+            return back()->withErrors(['number' => 'Hasil seleksi belum tersedia. Periksa nomor pendaftaran dan tanggal lahir, atau keputusan belum ditetapkan panitia.'])->withInput();
         }
 
-        $reenrollmentDeadline = Schedule::where('kind', 'reenrollment')->value('ends_at');
+        $settings = Setting::pluck('value', 'key');
 
-        return view('public.result', compact('registration', 'reenrollmentDeadline'));
+        return view('public.result', [
+            'registration' => $registration,
+            'announcementPublished' => Setting::resultsPublished(),
+            'reRegistrationStart' => $settings['re_registration_start'] ?? null,
+            'reRegistrationEnd' => $settings['re_registration_end'] ?? null,
+            'schoolStartDate' => $settings['school_start_date'] ?? null,
+            'schoolStartNotes' => $settings['school_start_notes'] ?? null,
+        ]);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\ParentProfile;
 use App\Models\Registration;
 use App\Models\RegistrationPath;
 use App\Models\Schedule;
+use App\Models\Setting;
 use App\Models\StudentProfile;
 use App\Services\RegistrationNumberService;
 use Illuminate\Http\RedirectResponse;
@@ -23,10 +24,26 @@ class RegistrationController extends Controller
 {
     public function dashboard(): View
     {
-        $registration = auth()->user()->registration()->with(['documents', 'firstMajor'])->first();
-        $reenrollmentDeadline = Schedule::where('kind', 'reenrollment')->value('ends_at');
+        $registration = auth()->user()->registration()->with(['documents', 'firstMajor', 'assignedMajor'])->first();
+        $settings = Setting::pluck('value', 'key');
+        $announcementPublished = Setting::resultsPublished();
+        $reRegistrationStart = $settings['re_registration_start'] ?? null;
+        $reRegistrationEnd = $settings['re_registration_end'] ?? null;
+        $reRegistrationWindowOpen = $reRegistrationStart && $reRegistrationEnd
+            && now()->between(
+                \Illuminate\Support\Carbon::parse($reRegistrationStart)->startOfDay(),
+                \Illuminate\Support\Carbon::parse($reRegistrationEnd)->endOfDay()
+            );
 
-        return view('student.dashboard', compact('registration', 'reenrollmentDeadline'));
+        return view('student.dashboard', [
+            'registration' => $registration,
+            'announcementPublished' => $announcementPublished,
+            'reRegistrationStart' => $reRegistrationStart,
+            'reRegistrationEnd' => $reRegistrationEnd,
+            'reRegistrationWindowOpen' => $reRegistrationWindowOpen,
+            'schoolStartDate' => $settings['school_start_date'] ?? null,
+            'schoolStartNotes' => $settings['school_start_notes'] ?? null,
+        ]);
     }
 
     public function edit(): View
@@ -171,28 +188,59 @@ class RegistrationController extends Controller
 
     public function proof(Request $request)
     {
-        $registration = $request->user()->registration()->with(['studentProfile', 'firstMajor', 'path'])->firstOrFail();
+        $registration = $request->user()->registration()->with(['studentProfile', 'firstMajor', 'assignedMajor', 'path'])->firstOrFail();
         $this->authorize('view', $registration);
         abort_unless($registration->number, 404);
 
-        $qrCode = (new \chillerlan\QRCode\QRCode)->render(route('results.form', ['number' => $registration->number]));
         $logoData = 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('brand/logo.png')));
+        $settings = Setting::pluck('value', 'key');
+        $schoolStartDate = $settings['school_start_date'] ?? null;
+        $schoolStartNotes = $settings['school_start_notes'] ?? null;
+        $showSchoolStart = $registration->selection_status === 'accepted'
+            && $registration->re_registration_status === 'verified'
+            && Setting::resultsPublished();
 
-        return \Barryvdh\DomPDF\Facade\Pdf::loadView('student.proof', compact('registration', 'qrCode', 'logoData'))
+        if (Setting::resultsPublished()
+            && $registration->selection_status === 'accepted') {
+            return \Barryvdh\DomPDF\Facade\Pdf::loadView('student.selection-proof', compact('registration', 'logoData', 'schoolStartDate', 'schoolStartNotes', 'showSchoolStart'))
+                ->setPaper('a4')
+                ->download('bukti-kelulusan-'.$registration->number.'.pdf');
+        }
+
+        $qrCode = (new \chillerlan\QRCode\QRCode)->render(route('results.form', ['number' => $registration->number]));
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('student.proof', compact('registration', 'qrCode', 'logoData', 'schoolStartDate', 'schoolStartNotes', 'showSchoolStart'))
             ->setPaper('a4')
             ->download('bukti-'.$registration->number.'.pdf');
     }
 
-    public function reenroll(Request $request): RedirectResponse
+    public function submitReRegistration(Request $request): RedirectResponse
     {
         $registration = $request->user()->registration()->firstOrFail();
-        abort_unless($registration->status === 'accepted', 403);
-        $window = Schedule::where('kind', 'reenrollment')->first();
-        abort_unless($window?->starts_at && $window?->ends_at && now()->between($window->starts_at, $window->ends_at), 403, 'Daftar ulang sedang ditutup sesuai jadwal.');
-        $registration->update(['status' => 'reenrolled', 'reenrollment_completed_at' => now()]);
-        ActivityLog::create(['user_id' => $request->user()->id, 'registration_id' => $registration->id, 'action' => 'reenrollment_completed']);
+        abort_unless(Setting::resultsPublished(), 403);
+        abort_unless($registration->status === 'verified' && $registration->selection_status === 'accepted', 403);
+        abort_unless(in_array($registration->re_registration_status, [null, 'pending', 'rejected'], true), 403, 'Daftar ulang sudah dikirim atau diverifikasi.');
 
-        return back()->with('status', 'Daftar ulang berhasil dicatat.');
+        $settings = Setting::whereIn('key', ['re_registration_start', 're_registration_end'])->pluck('value', 'key');
+        abort_unless($settings->get('re_registration_start') && $settings->get('re_registration_end'), 403, 'Periode daftar ulang belum ditetapkan panitia.');
+        $start = \Illuminate\Support\Carbon::parse($settings->get('re_registration_start'))->startOfDay();
+        $end = \Illuminate\Support\Carbon::parse($settings->get('re_registration_end'))->endOfDay();
+        abort_unless(now()->between($start, $end), 403, 'Periode daftar ulang sedang ditutup.');
+
+        $registration->update([
+            're_registration_status' => 'submitted',
+            're_registration_note' => null,
+            're_registered_at' => null,
+        ]);
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'registration_id' => $registration->id,
+            'action' => 're_registration_submitted',
+            'details' => ['status' => 'submitted'],
+            'ip_address' => $request->ip(),
+        ]);
+
+        return back()->with('status', 'Pengajuan daftar ulang berhasil dikirim dan menunggu verifikasi panitia.');
     }
 
     private function assertRegistrationWindow(): void
