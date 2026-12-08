@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -8,9 +9,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('registrations', function ($table) {
+        // 1. Tambahkan re_registration_status dan index-nya terlebih dahulu
+        Schema::table('registrations', function (Blueprint $table) {
             $table->string('re_registration_status', 24)->nullable()->after('selection_note')->index();
+        });
+
+        // 2. Tambahkan re_registration_note setelah re_registration_status
+        Schema::table('registrations', function (Blueprint $table) {
             $table->text('re_registration_note')->nullable()->after('re_registration_status');
+        });
+
+        // 3. Tambahkan re_registered_at setelah re_registration_note
+        Schema::table('registrations', function (Blueprint $table) {
             $table->timestamp('re_registered_at')->nullable()->after('re_registration_note');
         });
 
@@ -46,7 +56,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('registrations', function ($table) {
+        Schema::table('registrations', function (Blueprint $table) {
             $table->dropIndex(['re_registration_status']);
             $table->dropColumn(['re_registration_status', 're_registration_note', 're_registered_at']);
         });

@@ -60,6 +60,56 @@ Aktifkan ekstensi PHP `gd` dan `zip` di `php.ini` sebelum menjalankan Composer; 
 
    Buka URL yang ditampilkan Artisan. Untuk pengembangan CSS/JS, gunakan `npm run dev` di terminal lain.
 
+## Deployment ke Vercel dengan TiDB
+
+Vercel menjalankan aplikasi melalui container FrankenPHP. Pastikan Dockerfile, Caddyfile, `vercel.json`, dan `composer.lock` ikut di-commit. Build image juga membuat aset Vite dan memasang ekstensi PHP yang dibutuhkan aplikasi.
+
+1. Hubungkan repository ini ke Vercel. Jika Vercel memilih preset framework lain, ubah ke preset Container:
+
+    ```sh
+    vercel project update --framework container --yes
+    ```
+
+2. Tambahkan environment variables di **Vercel > Project Settings > Environment Variables** untuk Production (dan Preview bila diperlukan):
+
+    ```dotenv
+    APP_ENV=production
+    APP_DEBUG=false
+    APP_KEY=base64:<hasil php artisan key:generate --show>
+    APP_URL=https://<domain-vercel-atau-domain-sendiri>
+    LOG_CHANNEL=stderr
+    DB_CONNECTION=mysql
+    DB_HOST=<host-dari-TiDB-Cloud>
+    DB_PORT=<port-dari-TiDB-Cloud>
+    DB_DATABASE=<nama-database>
+    DB_USERNAME=<username-dari-TiDB-Cloud>
+    DB_PASSWORD=<password-dari-TiDB-Cloud>
+    MYSQL_ATTR_SSL_CA=<path-CA-TiDB-di-dalam-image-jika-diperlukan>
+    CACHE_DRIVER=database
+    SESSION_DRIVER=database
+    QUEUE_CONNECTION=sync
+    ```
+
+    Gunakan host, port, username, dan pengaturan TLS yang diberikan oleh halaman koneksi cluster TiDB Anda; jangan memakai nilai lokal dari `.env`. Jika TiDB mewajibkan CA khusus, tambahkan CA publik yang benar ke image dan isi `MYSQL_ATTR_SSL_CA` dengan path file tersebut. Jangan mengunggah password atau file `.env` ke repository. Buat `APP_KEY` satu kali dan pertahankan nilainya pada redeploy.
+
+3. Jalankan migrasi **sekali** terhadap database TiDB sebelum menerima trafik. Dari mesin/CI yang dapat menjangkau TiDB dan sudah memiliki environment variables di atas:
+
+    ```sh
+    php artisan migrate --force
+    ```
+
+    Migrasi membuat tabel aplikasi, sesi, dan cache. Jangan menjalankan migrasi otomatis saat container mulai karena Vercel dapat menjalankan beberapa instance bersamaan.
+
+4. Deploy:
+
+    ```sh
+    vercel deploy --prod
+    ```
+
+    Email OTP memerlukan konfigurasi SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, dan `MAIL_FROM_ADDRESS`) sebagai environment variables Vercel juga.
+
+**Penyimpanan berkas:** dokumen pendaftar saat ini memakai disk lokal privat Laravel (`storage/app/private`). Filesystem container Vercel tidak persisten dan tidak dibagi antar-instance, sehingga dokumen yang diunggah dapat hilang. Sebelum dipakai untuk pendaftaran sungguhan, pindahkan disk privat ke object storage persisten dan sesuaikan endpoint unduh dokumen; jangan mengandalkan filesystem container sebagai penyimpanan arsip.
+
 ## Akun demo
 
 Semua akun demo memakai kata sandi `Demo1234!`. Ganti kata sandi dan nonaktifkan akun demo sebelum aplikasi dipakai sungguhan.

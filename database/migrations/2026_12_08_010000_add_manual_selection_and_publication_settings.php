@@ -9,8 +9,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // 1. Tambahkan kolom selection_status dan index-nya terlebih dahulu
         Schema::table('registrations', function (Blueprint $table) {
             $table->string('selection_status', 24)->nullable()->after('status')->index();
+        });
+
+        // 2. Baru tambahkan selection_note setelah selection_status dipastikan ada
+        Schema::table('registrations', function (Blueprint $table) {
             $table->text('selection_note')->nullable()->after('selection_status');
         });
 
