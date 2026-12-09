@@ -39,7 +39,7 @@ FROM base AS runtime
 
 COPY --from=dependencies --chown=www-data:www-data /app /app
 COPY --chown=www-data:www-data Caddyfile /etc/frankenphp/Caddyfile
-COPY --chown=www-data:www-data isrgrootx4.pem /app/certs/isrgrootx4.pem
+COPY --chown=www-data:www-data app/certs/isrgrootx4.pem /app/certs/isrgrootx4.pem
 
 RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
     && chown -R www-data:www-data /config/caddy /data/caddy

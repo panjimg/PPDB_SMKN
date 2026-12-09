@@ -90,7 +90,7 @@ Vercel menjalankan aplikasi melalui container FrankenPHP. Pastikan Dockerfile, C
     QUEUE_CONNECTION=sync
     ```
 
-    Gunakan host, port, username, dan pengaturan TLS yang diberikan oleh halaman koneksi cluster TiDB Anda; jangan memakai nilai lokal dari `.env`. Dockerfile menyalin sertifikat publik `isrgrootx4.pem` ke `/app/certs/isrgrootx4.pem`, jadi path CA harus memakai path Linux tersebut, bukan path Windows dari komputer lokal. Pastikan file sertifikat itu ikut ter-commit karena dibutuhkan saat build. Jangan mengunggah password atau file `.env` ke repository. Buat `APP_KEY` satu kali dan pertahankan nilainya pada redeploy.
+    Gunakan host, port, username, dan pengaturan TLS yang diberikan oleh halaman koneksi cluster TiDB Anda; jangan memakai nilai lokal dari `.env`. Dockerfile menyalin sertifikat publik `app/certs/isrgrootx4.pem` ke `/app/certs/isrgrootx4.pem`, jadi path CA harus memakai path Linux tersebut, bukan path Windows dari komputer lokal. Pastikan file sertifikat itu ikut ter-commit karena dibutuhkan saat build. Jangan mengunggah password atau file `.env` ke repository. Buat `APP_KEY` satu kali dan pertahankan nilainya pada redeploy.
 
 3. Jalankan migrasi **sekali** terhadap database TiDB sebelum menerima trafik. Dari mesin/CI yang dapat menjangkau TiDB dan sudah memiliki environment variables di atas:
 
