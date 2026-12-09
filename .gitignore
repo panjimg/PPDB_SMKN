@@ -16,4 +16,4 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
-/.isrgrootx4.pem
+/app/certs/isrgrootx4.pem

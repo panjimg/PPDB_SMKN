@@ -3,7 +3,6 @@
 .env.*
 !.env.example
 .isrgrootx4.pem
-isrgrootx4.pem
 node_modules
 vendor
 tests
